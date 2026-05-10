@@ -1,0 +1,14 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "INhiicxwqgzRTRolEV47S"
+uri = "file://artifacts/falconlink/public/hero.png"
+type = "image"
+title = "User booking service on mobile"
+
+[[generated]]
+id = "zdUBk-dsO0uFDND9IYqfM"
+uri = "file://artifacts/falconlink/public/agent.png"
+type = "image"
+title = "Agent placeholder avatar"

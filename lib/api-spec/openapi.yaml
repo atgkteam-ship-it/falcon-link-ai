@@ -3,20 +3,33 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FalconLink AI - Government Services Marketplace API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: services
+    description: Government service listings
+  - name: agents
+    description: Verified local agents
+  - name: bookings
+    description: Service bookings
+  - name: reviews
+    description: Ratings and reviews
+  - name: ai
+    description: AI-powered search and assistance
+  - name: dashboard
+    description: Platform stats and analytics
+  - name: auth
+    description: Authentication
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +37,393 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/google:
+    post:
+      operationId: googleAuth
+      tags: [auth]
+      summary: Authenticate with Google OAuth token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleAuthInput"
+      responses:
+        "200":
+          description: Authenticated user with session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /services:
+    get:
+      operationId: listServices
+      tags: [services]
+      summary: List all available government services
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Service"
+
+  /services/{id}:
+    get:
+      operationId: getService
+      tags: [services]
+      summary: Get a specific service
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Service details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "404":
+          description: Not found
+
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List verified agents
+      parameters:
+        - name: serviceId
+          in: query
+          schema:
+            type: integer
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: pincode
+          in: query
+          schema:
+            type: string
+        - name: homeVisit
+          in: query
+          schema:
+            type: boolean
+        - name: verified
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+
+  /agents/{id}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: Get agent profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Agent profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "404":
+          description: Not found
+
+  /agents/nearby:
+    get:
+      operationId: getNearbyAgents
+      tags: [agents]
+      summary: Get nearby agents based on location
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: serviceId
+          in: query
+          schema:
+            type: integer
+        - name: radiusKm
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Nearby agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentWithDistance"
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List user's bookings
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, confirmed, in_progress, completed, cancelled]
+      responses:
+        "200":
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a new booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}:
+    get:
+      operationId: getBooking
+      tags: [bookings]
+      summary: Get booking details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Booking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBooking
+      tags: [bookings]
+      summary: Update booking status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookingUpdate"
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /reviews:
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Submit a review for an agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /reviews/agent/{agentId}:
+    get:
+      operationId: listAgentReviews
+      tags: [reviews]
+      summary: Get reviews for a specific agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Agent reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
+  /ai/search:
+    post:
+      operationId: aiSearch
+      tags: [ai]
+      summary: AI-powered smart search with Gemini - understands natural language including Hinglish
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiSearchInput"
+      responses:
+        "200":
+          description: AI search result with service recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSearchResult"
+
+  /ai/listing-generator:
+    post:
+      operationId: generateAgentListing
+      tags: [ai]
+      summary: AI generates professional agent listing from simple description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingGeneratorInput"
+      responses:
+        "200":
+          description: Generated listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedListing"
+
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get platform statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/popular-services:
+    get:
+      operationId: getPopularServices
+      tags: [dashboard]
+      summary: Get most-booked services
+      responses:
+        "200":
+          description: Popular services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServiceStat"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent platform activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +434,469 @@ components:
       required:
         - status
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    GoogleAuthInput:
+      type: object
+      properties:
+        token:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        picture:
+          type: ["string", "null"]
+        googleId:
+          type: string
+      required:
+        - token
+        - email
+        - name
+        - googleId
+
+    AuthResult:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        isNewUser:
+          type: boolean
+      required:
+        - user
+        - isNewUser
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        name:
+          type: string
+        picture:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [customer, agent, admin]
+        createdAt:
+          type: string
+      required:
+        - id
+        - email
+        - name
+        - role
+        - createdAt
+
+    Service:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        nameHindi:
+          type: ["string", "null"]
+        description:
+          type: string
+        category:
+          type: string
+        icon:
+          type: string
+        estimatedDays:
+          type: integer
+        minPrice:
+          type: integer
+        maxPrice:
+          type: integer
+        requiredDocuments:
+          type: array
+          items:
+            type: string
+        isPopular:
+          type: boolean
+        totalBookings:
+          type: integer
+      required:
+        - id
+        - name
+        - description
+        - category
+        - icon
+        - estimatedDays
+        - minPrice
+        - maxPrice
+        - requiredDocuments
+        - isPopular
+        - totalBookings
+
+    Agent:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        picture:
+          type: ["string", "null"]
+        city:
+          type: string
+        pincode:
+          type: string
+        bio:
+          type: ["string", "null"]
+        services:
+          type: array
+          items:
+            type: string
+        rating:
+          type: number
+        totalReviews:
+          type: integer
+        completedJobs:
+          type: integer
+        isVerified:
+          type: boolean
+        offerHomeVisit:
+          type: boolean
+        homeVisitPrice:
+          type: ["integer", "null"]
+        responseTimeMinutes:
+          type: integer
+        verificationBadges:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - userId
+        - name
+        - city
+        - pincode
+        - services
+        - rating
+        - totalReviews
+        - completedJobs
+        - isVerified
+        - offerHomeVisit
+        - responseTimeMinutes
+        - verificationBadges
+
+    AgentWithDistance:
+      allOf:
+        - $ref: "#/components/schemas/Agent"
+        - type: object
+          properties:
+            distanceKm:
+              type: number
+            estimatedArrivalMinutes:
+              type: ["integer", "null"]
+          required:
+            - distanceKm
+
+    BookingInput:
+      type: object
+      properties:
+        agentId:
+          type: integer
+        serviceId:
+          type: integer
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        isHomeVisit:
+          type: boolean
+        address:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - agentId
+        - serviceId
+        - scheduledDate
+        - scheduledTime
+        - isHomeVisit
+
+    BookingUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [confirmed, in_progress, completed, cancelled]
+        notes:
+          type: ["string", "null"]
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        agentId:
+          type: integer
+        serviceId:
+          type: integer
+        status:
+          type: string
+          enum: [pending, confirmed, in_progress, completed, cancelled]
+        scheduledDate:
+          type: string
+        scheduledTime:
+          type: string
+        isHomeVisit:
+          type: boolean
+        address:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        totalPrice:
+          type: integer
+        agent:
+          $ref: "#/components/schemas/Agent"
+        service:
+          $ref: "#/components/schemas/Service"
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - agentId
+        - serviceId
+        - status
+        - scheduledDate
+        - scheduledTime
+        - isHomeVisit
+        - totalPrice
+        - agent
+        - service
+        - createdAt
+
+    ReviewInput:
+      type: object
+      properties:
+        agentId:
+          type: integer
+        bookingId:
+          type: integer
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: ["string", "null"]
+      required:
+        - agentId
+        - bookingId
+        - rating
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        agentId:
+          type: integer
+        bookingId:
+          type: integer
+        userId:
+          type: integer
+        rating:
+          type: integer
+        comment:
+          type: ["string", "null"]
+        userName:
+          type: string
+        userPicture:
+          type: ["string", "null"]
+        serviceName:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - agentId
+        - bookingId
+        - userId
+        - rating
+        - userName
+        - serviceName
+        - createdAt
+
+    AiSearchInput:
+      type: object
+      properties:
+        query:
+          type: string
+        userCity:
+          type: ["string", "null"]
+        userLat:
+          type: ["number", "null"]
+        userLng:
+          type: ["number", "null"]
+      required:
+        - query
+
+    AiSearchResult:
+      type: object
+      properties:
+        detectedService:
+          type: ["string", "null"]
+        serviceId:
+          type: ["integer", "null"]
+        explanation:
+          type: string
+        requiredDocuments:
+          type: array
+          items:
+            type: string
+        estimatedCost:
+          type: string
+        estimatedTime:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+        suggestedAgents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Agent"
+        hinglishTip:
+          type: string
+      required:
+        - explanation
+        - requiredDocuments
+        - estimatedCost
+        - estimatedTime
+        - steps
+        - suggestedAgents
+        - hinglishTip
+
+    ListingGeneratorInput:
+      type: object
+      properties:
+        description:
+          type: string
+        city:
+          type: string
+      required:
+        - description
+        - city
+
+    GeneratedListing:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        pricingSuggestion:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        faqs:
+          type: array
+          items:
+            $ref: "#/components/schemas/FAQ"
+      required:
+        - title
+        - description
+        - pricingSuggestion
+        - tags
+        - faqs
+
+    FAQ:
+      type: object
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+      required:
+        - question
+        - answer
+
+    DashboardStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalAgents:
+          type: integer
+        totalBookings:
+          type: integer
+        completedBookings:
+          type: integer
+        totalRevenue:
+          type: integer
+        averageRating:
+          type: number
+        citiesCovered:
+          type: integer
+        activeServices:
+          type: integer
+      required:
+        - totalUsers
+        - totalAgents
+        - totalBookings
+        - completedBookings
+        - totalRevenue
+        - averageRating
+        - citiesCovered
+        - activeServices
+
+    ServiceStat:
+      type: object
+      properties:
+        serviceId:
+          type: integer
+        name:
+          type: string
+        icon:
+          type: string
+        bookings:
+          type: integer
+        percentageGrowth:
+          type: number
+      required:
+        - serviceId
+        - name
+        - icon
+        - bookings
+        - percentageGrowth
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [booking, completion, review, agent_joined]
+        message:
+          type: string
+        timestamp:
+          type: string
+        city:
+          type: string
+      required:
+        - id
+        - type
+        - message
+        - timestamp
+        - city

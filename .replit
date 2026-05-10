@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -18,3 +18,26 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 80
+
+[[ports]]
+localPort = 25667
+externalPort = 3000
+
+[nix]
+channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+VITE_GOOGLE_CLIENT_ID = "1085789944920-cjkuoksrofnapq6ihqlk3gimneblguer.apps.googleusercontent.com"
+VITE_GOOGLE_MAPS_API_KEY = "AIzaSyD_wv0-TdwxKWbIlZj9UFeXZbgm7BCNi7A"
+GOOGLE_CLIENT_ID = "1085789944920-cjkuoksrofnapq6ihqlk3gimneblguer.apps.googleusercontent.com"
+GEMINI_API_KEY = "AIzaSyD_wv0-TdwxKWbIlZj9UFeXZbgm7BCNi7A"
